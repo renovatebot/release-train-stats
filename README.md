@@ -66,10 +66,7 @@ Pipe git output directly into the script:
 **Insert commits from a release train:**
 ```bash
 # For commits in version 41.x
-git log --pretty=format:"%H|%cd|%s" --date=short --grep="^41\." | ruby insert_data.rb
-
-# Or for commits between tags
-git log 41.0.0..41.999.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb
+git log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
 ```
 
 **Insert releases:**

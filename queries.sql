@@ -92,6 +92,8 @@ with RECURSIVE commit_dates as (
         distinct commit_date
     from
         commits
+    where
+        major_version = <MAJOR_VERSION>
     order by
         commit_date
 ),

@@ -6,7 +6,7 @@ require 'date'
 
 # Helper script to insert commit and release data into the database
 # Usage:
-#   git log --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb
+#   git log --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
 #   git tag -l "41.*" --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
 
 DB_FILE = 'release_train_stats.db'
@@ -137,6 +137,12 @@ end
 if __FILE__ == $0
   db = get_db
   
+  # Extract major version from args
+  major_version = nil
+  if idx = ARGV.index('--major-version')
+    major_version = ARGV[idx + 1]&.to_i
+  end
+  
   if ARGV.include?('--tags')
     # Parse tag data from stdin
     count = 0
@@ -168,6 +174,9 @@ if __FILE__ == $0
       
       commit_data = parse_git_log_line(line)
       next unless commit_data
+      
+      # Add major_version if provided
+      commit_data[:major_version] = major_version if major_version
       
       commits << commit_data
     end
