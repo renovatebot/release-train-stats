@@ -9,40 +9,32 @@ Generate statistics for Renovate release trains based on commit and release data
    sqlite3 release_train_stats.db < schema.sql
    ```
 
-2. **Insert your data** using the Ruby script:
-   ```ruby
-   require_relative 'insert_data'
-   
-   db = get_db
-   
-   # Insert commits
-   commits = [
-     { 
-       sha: 'abc123', 
-       date: '2025-06-19', 
-       message: 'feat(presets): add new preset for monorepos',
-       release_tag: '41.0.0'
-     },
-     # ... more commits
-   ]
-   insert_commits_batch(db, commits)
-   
-   # Insert releases
-   releases = [
-     { tag: '41.0.0', date: '2025-06-19', is_minor: true },
-     { tag: '41.0.1', date: '2025-06-20', is_minor: false },
-     # ... more releases
-   ]
-   insert_releases_batch(db, releases)
+2. **Insert data for all release trains** using git commands:
+   ```bash
+   # Insert all releases
+   git tag -l --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
+
+   # Insert commits for version 41
+   git log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb
+
+   # Insert commits for version 42
+   git log 42.0.0..43.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb
+
+   # etc...
    ```
 
 3. **Run queries** to generate stats:
    ```bash
-   # Run all queries
-   sqlite3 release_train_stats.db < queries.sql
-   
+   # Stats for a specific version (replace <MAJOR_VERSION> with 41, 42, etc.)
+   sqlite3 release_train_stats.db < queries_by_version.sql
+   # i.e.
+   sed 's/<MAJOR_VERSION>/41/g' queries_by_version.sql | sqlite3 release_train_stats.db
+
    # Or run specific queries
-   sqlite3 release_train_stats.db "SELECT type, COUNT(*) FROM commits GROUP BY type;"
+   sqlite3 release_train_stats.db "SELECT type, COUNT(*) FROM commits WHERE major_version = 41 GROUP BY type;"
+
+   # Compare all versions
+   sqlite3 release_train_stats.db "SELECT major_version, COUNT(*) FROM commits GROUP BY major_version;"
    ```
 
 ## Database Schema
@@ -55,11 +47,15 @@ Generate statistics for Renovate release trains based on commit and release data
 - `scope`: Conventional commit scope
 - `is_dependency_update`: Boolean flag for dependency updates
 - `release_tag`: Associated release tag (e.g., '41.0.0')
+- `major_version`: Major version number (e.g., 41) - auto-extracted from release_tag
 
 ### `releases` table
 - `tag`: Release tag (e.g., '41.0.0')
 - `release_date`: Date of the release
 - `is_minor`: Boolean flag for minor releases (vs patch)
+- `major_version`: Major version number (e.g., 41)
+- `minor_version`: Minor version number (e.g., 0, 1, 2)
+- `patch_version`: Patch version number (e.g., 0, 1, 2)
 
 ## Inserting Data
 
@@ -114,8 +110,24 @@ releases = [
 insert_releases_batch(db, releases)
 ```
 
+## Querying Multiple Release Trains
+
+The database now supports storing commits and releases across multiple major versions. Use `major_version` to filter:
+
+```bash
+# Stats for version 41
+sqlite3 release_train_stats.db "SELECT COUNT(*) FROM commits WHERE major_version = 41;"
+
+# Compare all versions
+sqlite3 release_train_stats.db "SELECT major_version, COUNT(*) as commits FROM commits GROUP BY major_version ORDER BY major_version DESC;"
+
+# Use the queries_by_version.sql file (replace <MAJOR_VERSION> with your version)
+sed 's/<MAJOR_VERSION>/41/g' queries_by_version.sql | sqlite3 release_train_stats.db
+```
+
 ## Notes
 
 - Conventional commit parsing is automatic (extracts type and scope)
 - Dependency updates are auto-detected based on common patterns
 - Minor releases are determined by semantic versioning (X.Y.0)
+- Version numbers are automatically extracted from release tags

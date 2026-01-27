@@ -40,20 +40,48 @@ def is_dependency_update?(message)
   message.match?(/^(chore|build)\(deps\)|update dependency|bump .+ from|^chore: lock file maintenance/i)
 end
 
-def insert_commit(db, sha:, date:, message:, release_tag: nil)
+def parse_version(tag)
+  # Extract major, minor, patch from semver tag (e.g., "41.2.3" or "v41.2.3")
+  match = tag.match(/^v?(\d+)\.(\d+)\.(\d+)/)
+  return nil unless match
+  
+  {
+    major: match[1].to_i,
+    minor: match[2].to_i,
+    patch: match[3].to_i
+  }
+end
+
+def insert_commit(db, sha:, date:, message:, release_tag: nil, major_version: nil)
   parsed = parse_conventional_commit(message)
   is_dep = is_dependency_update?(message)
   
+  # Auto-extract major version from release_tag if not provided
+  if major_version.nil? && release_tag
+    version = parse_version(release_tag)
+    major_version = version[:major] if version
+  end
+  
   db.execute(
-    'INSERT OR IGNORE INTO commits (sha, commit_date, message, type, scope, is_dependency_update, release_tag) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [sha, date, message, parsed[:type], parsed[:scope], is_dep ? 1 : 0, release_tag]
+    'INSERT OR IGNORE INTO commits (sha, commit_date, message, type, scope, is_dependency_update, release_tag, major_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [sha, date, message, parsed[:type], parsed[:scope], is_dep ? 1 : 0, release_tag, major_version]
   )
 end
 
-def insert_release(db, tag:, date:, is_minor: false)
+def insert_release(db, tag:, date:, is_minor: false, major_version: nil, minor_version: nil, patch_version: nil)
+  # Auto-parse version numbers if not provided
+  if major_version.nil? || minor_version.nil? || patch_version.nil?
+    version = parse_version(tag)
+    if version
+      major_version ||= version[:major]
+      minor_version ||= version[:minor]
+      patch_version ||= version[:patch]
+    end
+  end
+  
   db.execute(
-    'INSERT OR IGNORE INTO releases (tag, release_date, is_minor) VALUES (?, ?, ?)',
-    [tag, date, is_minor ? 1 : 0]
+    'INSERT OR IGNORE INTO releases (tag, release_date, is_minor, major_version, minor_version, patch_version) VALUES (?, ?, ?, ?, ?, ?)',
+    [tag, date, is_minor ? 1 : 0, major_version, minor_version, patch_version]
   )
 end
 
