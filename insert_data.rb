@@ -6,8 +6,8 @@ require 'date'
 
 # Helper script to insert commit and release data into the database
 # Usage:
-#   git log --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
-#   git tag -l "41.*" --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
+#   git -C ../renovate log --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
+#   git -C ../renovate tag -l "41.*" --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
 
 DB_FILE = 'release_train_stats.db'
 

@@ -66,13 +66,13 @@ Pipe git output directly into the script:
 **Insert commits from a release train:**
 ```bash
 # For commits in version 41.x
-git log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
+git -C ../renovate log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
 ```
 
 **Insert releases:**
 ```bash
 # For all 41.x tags
-git tag -l "41.*" --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
+git -C ../renovate tag -l "41.*" --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
 ```
 
 ### From Ruby Code
