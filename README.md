@@ -26,9 +26,9 @@ Generate statistics for Renovate release trains based on commit and release data
 3. **Run queries** to generate stats:
    ```bash
    # Stats for a specific version (replace <MAJOR_VERSION> with 41, 42, etc.)
-   sqlite3 release_train_stats.db < queries_by_version.sql
+   sqlite3 release_train_stats.db < queries.sql
    # i.e.
-   sed 's/<MAJOR_VERSION>/41/g' queries_by_version.sql | sqlite3 release_train_stats.db
+   sed 's/<MAJOR_VERSION>/41/g' queries.sql | sqlite3 release_train_stats.db
 
    # Or run specific queries
    sqlite3 release_train_stats.db "SELECT type, COUNT(*) FROM commits WHERE major_version = 41 GROUP BY type;"
@@ -121,8 +121,8 @@ sqlite3 release_train_stats.db "SELECT COUNT(*) FROM commits WHERE major_version
 # Compare all versions
 sqlite3 release_train_stats.db "SELECT major_version, COUNT(*) as commits FROM commits GROUP BY major_version ORDER BY major_version DESC;"
 
-# Use the queries_by_version.sql file (replace <MAJOR_VERSION> with your version)
-sed 's/<MAJOR_VERSION>/41/g' queries_by_version.sql | sqlite3 release_train_stats.db
+# Use the queries.sql file (replace <MAJOR_VERSION> with your version)
+sed 's/<MAJOR_VERSION>/41/g' queries.sql | sqlite3 release_train_stats.db
 ```
 
 ## Notes

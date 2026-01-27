@@ -4,13 +4,17 @@
 select
     COUNT(*) as total_commits
 from
-    commits;
+    commits
+where
+    major_version = <MAJOR_VERSION>;
 
 -- Total releases
 select
     COUNT(*) as total_releases
 from
-    releases;
+    releases
+where
+    major_version = <MAJOR_VERSION>;
 
 -- Total minor releases
 select
@@ -18,7 +22,8 @@ select
 from
     releases
 where
-    is_minor = 1;
+    major_version = <MAJOR_VERSION>
+    and is_minor = 1;
 
 -- Commits by type (all)
 select
@@ -27,7 +32,8 @@ select
 from
     commits
 where
-    type is not null
+    major_version = <MAJOR_VERSION>
+    and type is not null
 group by
     type
 order by
@@ -40,7 +46,8 @@ select
 from
     commits
 where
-    type is not null
+    major_version = <MAJOR_VERSION>
+    and type is not null
     and is_dependency_update = 0
 group by
     type
@@ -54,7 +61,8 @@ select
 from
     commits
 where
-    scope is not null
+    major_version = <MAJOR_VERSION>
+    and scope is not null
     and is_dependency_update = 0
 group by
     scope
@@ -69,6 +77,8 @@ select
     COUNT(*) as num_releases
 from
     releases
+where
+    major_version = <MAJOR_VERSION>
 group by
     release_date
 order by
