@@ -67,6 +67,10 @@ Pipe git output directly into the script:
 ```bash
 # For commits in version 41.x
 git -C ../renovate log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
+
+# or, more iterable
+MAJOR=39
+git -C ../renovate log ${MAJOR}.0.0..$((MAJOR+1)).0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version $MAJOR
 ```
 
 **Insert releases:**
