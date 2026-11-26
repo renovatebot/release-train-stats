@@ -6,7 +6,7 @@ require 'date'
 
 # Helper script to insert commit and release data into the database
 # Usage:
-#   git -C ../renovate log --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
+#   git -C ../renovate log --pretty=format:"%H|%cd|%an|%s" --date=short | ruby insert_data.rb --major-version 41
 #   git -C ../renovate tag -l "41.*" --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
 
 DB_FILE = 'release_train_stats.db'
@@ -52,7 +52,7 @@ def parse_version(tag)
   }
 end
 
-def insert_commit(db, sha:, date:, message:, release_tag: nil, major_version: nil)
+def insert_commit(db, sha:, date:, message:, author: nil, release_tag: nil, major_version: nil)
   parsed = parse_conventional_commit(message)
   is_dep = is_dependency_update?(message)
   
@@ -63,8 +63,8 @@ def insert_commit(db, sha:, date:, message:, release_tag: nil, major_version: ni
   end
   
   db.execute(
-    'INSERT OR IGNORE INTO commits (sha, commit_date, message, type, scope, is_dependency_update, release_tag, major_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [sha, date, message, parsed[:type], parsed[:scope], is_dep ? 1 : 0, release_tag, major_version]
+    'INSERT INTO commits (sha, commit_date, message, author, type, scope, is_dependency_update, release_tag, major_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(sha) DO UPDATE SET author = excluded.author WHERE excluded.author IS NOT NULL',
+    [sha, date, message, author, parsed[:type], parsed[:scope], is_dep ? 1 : 0, release_tag, major_version]
   )
 end
 
@@ -86,7 +86,7 @@ def insert_release(db, tag:, date:, is_minor: false, major_version: nil, minor_v
 end
 
 def insert_commits_batch(db, commits)
-  # commits should be an array of hashes with keys: sha, date, message, release_tag (optional)
+  # commits should be an array of hashes with keys: sha, date, message, author (optional), release_tag (optional)
   db.transaction do
     commits.each do |commit|
       insert_commit(db, **commit)
@@ -110,14 +110,15 @@ def is_minor_release?(tag)
 end
 
 def parse_git_log_line(line)
-  # Expected format: SHA|DATE|MESSAGE
-  parts = line.split('|', 3)
-  return nil if parts.length < 3
+  # Expected format: SHA|DATE|AUTHOR|MESSAGE
+  parts = line.split('|', 4)
+  return nil if parts.length < 4
   
   {
     sha: parts[0],
     date: parts[1],
-    message: parts[2]
+    author: parts[2],
+    message: parts[3]
   }
 end
 

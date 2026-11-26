@@ -15,10 +15,10 @@ Generate statistics for Renovate release trains based on commit and release data
    git tag -l --format="%(refname:short)|%(creatordate:short)" | ruby insert_data.rb --tags
 
    # Insert commits for version 41
-   git log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb
+   git log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%an|%s" --date=short | ruby insert_data.rb
 
    # Insert commits for version 42
-   git log 42.0.0..43.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb
+   git log 42.0.0..43.0.0 --pretty=format:"%H|%cd|%an|%s" --date=short | ruby insert_data.rb
 
    # etc...
    ```
@@ -43,6 +43,7 @@ Generate statistics for Renovate release trains based on commit and release data
 - `sha`: Unique commit hash
 - `commit_date`: Date of the commit
 - `message`: Full commit message
+- `author`: Commit author name (e.g. `renovate[bot]`)
 - `type`: Conventional commit type (feat, fix, chore, etc.)
 - `scope`: Conventional commit scope
 - `is_dependency_update`: Boolean flag for dependency updates
@@ -66,11 +67,11 @@ Pipe git output directly into the script:
 **Insert commits from a release train:**
 ```bash
 # For commits in version 41.x
-git -C ../renovate log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version 41
+git -C ../renovate log 41.0.0..42.0.0 --pretty=format:"%H|%cd|%an|%s" --date=short | ruby insert_data.rb --major-version 41
 
 # or, more iterable
 MAJOR=39
-git -C ../renovate log ${MAJOR}.0.0..$((MAJOR+1)).0.0 --pretty=format:"%H|%cd|%s" --date=short | ruby insert_data.rb --major-version $MAJOR
+git -C ../renovate log ${MAJOR}.0.0..$((MAJOR+1)).0.0 --pretty=format:"%H|%cd|%an|%s" --date=short | ruby insert_data.rb --major-version $MAJOR
 ```
 
 **Insert releases:**
@@ -92,6 +93,7 @@ db = get_db
 insert_commit(db,
   sha: 'abc123',
   date: '2025-06-19',
+  author: 'Jamie Tanna',
   message: 'feat(presets): add new preset',
   release_tag: '41.0.0'
 )
@@ -124,6 +126,20 @@ sqlite3 release_train_stats.db "SELECT major_version, COUNT(*) as commits FROM c
 
 # Use the queries.sql file (replace <MAJOR_VERSION> with your version)
 sed 's/<MAJOR_VERSION>/41/g' queries.sql | sqlite3 release_train_stats.db
+```
+
+## Migrating an existing database
+
+```bash
+sqlite3 release_train_stats.db "ALTER TABLE commits ADD COLUMN author TEXT; CREATE INDEX IF NOT EXISTS idx_commits_author ON commits(author);"
+```
+
+Then re-run the `git log` insert commands above to backfill `author` for existing commits.
+
+## Filtering by author
+
+```bash
+sqlite3 release_train_stats.db "SELECT author = 'renovate[bot]' AS is_bot, COUNT(*) FROM commits WHERE major_version = 41 GROUP BY is_bot;"
 ```
 
 ## Notes
